@@ -6,11 +6,11 @@ namespace ToDoApi.Services
 {
     public interface ITodoService
     {
-        Task<IEnumerable<TodoModel>> GetAllTodosAsync();
-        Task<IEnumerable<TodoModel>> GetCompleteTodosAsync();
-        Task<TodoModel?> GetTodoByIdAsync(int id);
-        Task<TodoModel> CreateTodoAsync(TodoModel todo);
-        Task<bool> UpdateTodoAsync(int id, TodoModel inputTodo);
+        Task<IEnumerable<TodoResponseDto>> GetAllTodosAsync();
+        Task<IEnumerable<TodoResponseDto>> GetCompleteTodosAsync();
+        Task<TodoResponseDto?> GetTodoByIdAsync(int id);
+        Task<TodoResponseDto> CreateTodoAsync(TodoCreateDto todo);
+        Task<bool> UpdateTodoAsync(int id, TodoUpdateDto inputTodo);
         Task<bool> PatchTodoAsync(int id, TodoPatchDto inputTodo);
         Task<bool> DeleteTodoAsync(int id);
     }
@@ -18,96 +18,59 @@ namespace ToDoApi.Services
     public class TodoService : ITodoService
     {
         private readonly TodoDb _db;
-        private readonly ILogger<TodoService> _logger;
 
-        public TodoService(TodoDb db, ILogger<TodoService> logger)
+        public TodoService(TodoDb db)
         {
             _db = db;
-            _logger = logger;
         }
 
-        public async Task<IEnumerable<TodoModel>> GetAllTodosAsync()
+        public async Task<IEnumerable<TodoResponseDto>> GetAllTodosAsync()
         {
-            try
-            {
-                return await _db.Todos.ToArrayAsync();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting all todos");
-                throw;
-            }
+            return await _db.Todos
+                .Select(todo => new TodoResponseDto(todo.Id, todo.Name, todo.IsComplete))
+                .ToArrayAsync();
         }
 
-        public async Task<IEnumerable<TodoModel>> GetCompleteTodosAsync()
+        public async Task<IEnumerable<TodoResponseDto>> GetCompleteTodosAsync()
         {
-            try
-            {
-                return await _db.Todos
-                    .Where(t => t.IsComplete)
-                    .ToListAsync();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting complete todos");
-                throw;
-            }
+            return await _db.Todos
+                .Where(todo => todo.IsComplete)
+                .Select(todo => new TodoResponseDto(todo.Id, todo.Name, todo.IsComplete))
+                .ToListAsync();
         }
 
-        public async Task<TodoModel?> GetTodoByIdAsync(int id)
+        public async Task<TodoResponseDto?> GetTodoByIdAsync(int id)
         {
-            try
-            {
-                return await _db.Todos.FindAsync(id);
+            var todo = await _db.Todos.FindAsync(id);
 
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting todo by id");
-                throw;
-            }
+            return todo is null ? null : ToResponseDto(todo);
         }
 
-        public async Task<TodoModel> CreateTodoAsync(TodoModel todo)
+        public async Task<TodoResponseDto> CreateTodoAsync(TodoCreateDto inputTodo)
         {
-            if (string.IsNullOrWhiteSpace(todo.Name))
-                throw new ArgumentException("Name cannot be empty");
+            var todo = new TodoModel
+            {
+                Name = inputTodo.Name,
+                IsComplete = inputTodo.IsComplete
+            };
 
-            try
-            {
-                _db.Todos.Add(todo);
-                await _db.SaveChangesAsync();
-                return todo;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error creating todo");
-                throw;
-            }
+            _db.Todos.Add(todo);
+            await _db.SaveChangesAsync();
+
+            return ToResponseDto(todo);
         }
 
-        public async Task<bool> UpdateTodoAsync(int id, TodoModel inputTodo)
+        public async Task<bool> UpdateTodoAsync(int id, TodoUpdateDto inputTodo)
         {
             var todo = await _db.Todos.FindAsync(id);
             if (todo is null)
                 return false;
 
-            if (string.IsNullOrWhiteSpace(inputTodo.Name))
-                throw new ArgumentException("Name cannot be empty");
+            todo.Name = inputTodo.Name;
+            todo.IsComplete = inputTodo.IsComplete;
 
-            try
-            {
-                todo.Name = inputTodo.Name;
-                todo.IsComplete = inputTodo.IsComplete;
-
-                await _db.SaveChangesAsync();
-                return true;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error updating todo");
-                throw;
-            }
+            await _db.SaveChangesAsync();
+            return true;
         }
 
         public async Task<bool> PatchTodoAsync(int id, TodoPatchDto inputTodo)
@@ -116,25 +79,14 @@ namespace ToDoApi.Services
             if (todo is null)
                 return false;
 
-            if (string.IsNullOrWhiteSpace(inputTodo.Name))
-                throw new ArgumentException("Name cannot be empty");
-
-            try
-            {
-                if (inputTodo.Name is not null)
-                    todo.Name = inputTodo.Name;
+            if (inputTodo.Name is not null)
+                todo.Name = inputTodo.Name;
 
             if (inputTodo.IsComplete is not null)
                 todo.IsComplete = inputTodo.IsComplete.Value;
 
-                await _db.SaveChangesAsync();
-                return true;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error patching todo");
-                throw;
-            }
+            await _db.SaveChangesAsync();
+            return true;
         }
 
         public async Task<bool> DeleteTodoAsync(int id)
@@ -143,17 +95,14 @@ namespace ToDoApi.Services
             if (todo is null)
                 return false;
 
-            try
-            {
-                _db.Todos.Remove(todo);
-                await _db.SaveChangesAsync();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error deleting todo");
-                throw;
-            }
+            _db.Todos.Remove(todo);
+            await _db.SaveChangesAsync();
             return true;
+        }
+
+        private static TodoResponseDto ToResponseDto(TodoModel todo)
+        {
+            return new TodoResponseDto(todo.Id, todo.Name, todo.IsComplete);
         }
     }
 }
