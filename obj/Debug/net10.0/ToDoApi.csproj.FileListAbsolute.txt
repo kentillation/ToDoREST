@@ -166,3 +166,4 @@ C:\Users\LAPTOP\Desktop\Kent\Projects\.Net\ToDoREST\obj\Debug\net10.0\ToDoApi.xm
 C:\Users\LAPTOP\Desktop\Kent\Projects\.Net\ToDoREST\obj\Debug\net10.0\ToDoApi.pdb
 C:\Users\LAPTOP\Desktop\Kent\Projects\.Net\ToDoREST\obj\Debug\net10.0\ToDoApi.genruntimeconfig.cache
 C:\Users\LAPTOP\Desktop\Kent\Projects\.Net\ToDoREST\obj\Debug\net10.0\ref\ToDoApi.dll
+C:\Users\LAPTOP\Desktop\Kent\Projects\.Net\ToDoREST\obj\Debug\net10.0\ToDoApi.sourcelink.json

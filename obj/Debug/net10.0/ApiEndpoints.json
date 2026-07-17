@@ -9,11 +9,17 @@
     "Parameters": [],
     "ReturnTypes": [
       {
-        "Type": "System.Void",
-        "MediaTypes": [],
+        "Type": "System.Collections.Generic.IEnumerable\u00601[[ToDoApi.DTOs.TodoResponseDto, ToDoApi, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+        "MediaTypes": [
+          "application/json"
+        ],
         "StatusCode": 200
       }
-    ]
+    ],
+    "Tags": [
+      "Todos"
+    ],
+    "EndpointName": "GetAllTodos"
   },
   {
     "ContainingType": "ToDoApi.Endpoints.ToDoEndpoints",
@@ -25,22 +31,35 @@
     "Parameters": [
       {
         "Name": "todo",
-        "Type": "ToDoApi.Models.TodoModel",
+        "Type": "ToDoApi.DTOs.TodoCreateDto",
         "IsRequired": true
       }
     ],
     "ReturnTypes": [
       {
-        "Type": "System.Void",
-        "MediaTypes": [],
-        "StatusCode": 200
+        "Type": "ToDoApi.DTOs.TodoResponseDto",
+        "MediaTypes": [
+          "application/json"
+        ],
+        "StatusCode": 201
+      },
+      {
+        "Type": "Microsoft.AspNetCore.Http.HttpValidationProblemDetails",
+        "MediaTypes": [
+          "application/problem\u002Bjson"
+        ],
+        "StatusCode": 400
       }
-    ]
+    ],
+    "Tags": [
+      "Todos"
+    ],
+    "EndpointName": "CreateTodo"
   },
   {
     "ContainingType": "ToDoApi.Endpoints.ToDoEndpoints",
     "Method": "GetTodo",
-    "RelativePath": "todoitems/{id}",
+    "RelativePath": "todoitems/{id:int}",
     "HttpMethod": "GET",
     "IsController": false,
     "Order": 0,
@@ -53,16 +72,27 @@
     ],
     "ReturnTypes": [
       {
+        "Type": "ToDoApi.DTOs.TodoResponseDto",
+        "MediaTypes": [
+          "application/json"
+        ],
+        "StatusCode": 200
+      },
+      {
         "Type": "System.Void",
         "MediaTypes": [],
-        "StatusCode": 200
+        "StatusCode": 404
       }
-    ]
+    ],
+    "Tags": [
+      "Todos"
+    ],
+    "EndpointName": "GetTodo"
   },
   {
     "ContainingType": "ToDoApi.Endpoints.ToDoEndpoints",
     "Method": "UpdateTodo",
-    "RelativePath": "todoitems/{id}",
+    "RelativePath": "todoitems/{id:int}",
     "HttpMethod": "PUT",
     "IsController": false,
     "Order": 0,
@@ -74,7 +104,7 @@
       },
       {
         "Name": "inputTodo",
-        "Type": "ToDoApi.Models.TodoModel",
+        "Type": "ToDoApi.DTOs.TodoUpdateDto",
         "IsRequired": true
       }
     ],
@@ -82,14 +112,30 @@
       {
         "Type": "System.Void",
         "MediaTypes": [],
-        "StatusCode": 200
+        "StatusCode": 204
+      },
+      {
+        "Type": "System.Void",
+        "MediaTypes": [],
+        "StatusCode": 404
+      },
+      {
+        "Type": "Microsoft.AspNetCore.Http.HttpValidationProblemDetails",
+        "MediaTypes": [
+          "application/problem\u002Bjson"
+        ],
+        "StatusCode": 400
       }
-    ]
+    ],
+    "Tags": [
+      "Todos"
+    ],
+    "EndpointName": "UpdateTodo"
   },
   {
     "ContainingType": "ToDoApi.Endpoints.ToDoEndpoints",
     "Method": "PatchTodo",
-    "RelativePath": "todoitems/{id}",
+    "RelativePath": "todoitems/{id:int}",
     "HttpMethod": "PATCH",
     "IsController": false,
     "Order": 0,
@@ -109,14 +155,30 @@
       {
         "Type": "System.Void",
         "MediaTypes": [],
-        "StatusCode": 200
+        "StatusCode": 204
+      },
+      {
+        "Type": "System.Void",
+        "MediaTypes": [],
+        "StatusCode": 404
+      },
+      {
+        "Type": "Microsoft.AspNetCore.Http.HttpValidationProblemDetails",
+        "MediaTypes": [
+          "application/problem\u002Bjson"
+        ],
+        "StatusCode": 400
       }
-    ]
+    ],
+    "Tags": [
+      "Todos"
+    ],
+    "EndpointName": "PatchTodo"
   },
   {
     "ContainingType": "ToDoApi.Endpoints.ToDoEndpoints",
     "Method": "DeleteTodo",
-    "RelativePath": "todoitems/{id}",
+    "RelativePath": "todoitems/{id:int}",
     "HttpMethod": "DELETE",
     "IsController": false,
     "Order": 0,
@@ -131,9 +193,18 @@
       {
         "Type": "System.Void",
         "MediaTypes": [],
-        "StatusCode": 200
+        "StatusCode": 204
+      },
+      {
+        "Type": "System.Void",
+        "MediaTypes": [],
+        "StatusCode": 404
       }
-    ]
+    ],
+    "Tags": [
+      "Todos"
+    ],
+    "EndpointName": "DeleteTodo"
   },
   {
     "ContainingType": "ToDoApi.Endpoints.ToDoEndpoints",
@@ -145,10 +216,16 @@
     "Parameters": [],
     "ReturnTypes": [
       {
-        "Type": "System.Void",
-        "MediaTypes": [],
+        "Type": "System.Collections.Generic.IEnumerable\u00601[[ToDoApi.DTOs.TodoResponseDto, ToDoApi, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+        "MediaTypes": [
+          "application/json"
+        ],
         "StatusCode": 200
       }
-    ]
+    ],
+    "Tags": [
+      "Todos"
+    ],
+    "EndpointName": "GetCompleteTodos"
   }
 ]
