@@ -6,8 +6,8 @@ namespace ToDoApi.Services
 {
     public interface ITodoService
     {
-        Task<IEnumerable<TodoResponseDto>> GetAllTodosAsync();
-        Task<IEnumerable<TodoResponseDto>> GetCompleteTodosAsync();
+        Task<IEnumerable<TodoResponseDto>> GetAllTodosAsync(int pageNumber, int pageSize);
+        Task<IEnumerable<TodoResponseDto>> GetCompleteTodosAsync(int pageNumber, int pageSize);
         Task<TodoResponseDto?> GetTodoByIdAsync(int id);
         Task<TodoResponseDto> CreateTodoAsync(TodoCreateDto todo);
         Task<bool> UpdateTodoAsync(int id, TodoUpdateDto inputTodo);
@@ -23,38 +23,43 @@ namespace ToDoApi.Services
             _db = db;
         }
 
-        public async Task<IEnumerable<TodoResponseDto>> GetAllTodosAsync()
+        public async Task<IEnumerable<TodoResponseDto>> GetAllTodosAsync(int pageNumber, int pageSize)
         {
-            return await _db.Todos
-                .Select(todo => new TodoResponseDto(todo.Id, todo.Name, todo.IsComplete))
+            var todos = await ApplyPaging(_db.Todos.AsNoTracking().OrderBy(todo => todo.Id), pageNumber, pageSize)
                 .ToArrayAsync();
+
+            return todos.Select(ToResponseDto).ToArray();
         }
 
-        public async Task<IEnumerable<TodoResponseDto>> GetCompleteTodosAsync()
+        public async Task<IEnumerable<TodoResponseDto>> GetCompleteTodosAsync(int pageNumber, int pageSize)
         {
-            return await _db.Todos
-                .Where(todo => todo.IsComplete)
-                .Select(todo => new TodoResponseDto(todo.Id, todo.Name, todo.IsComplete))
-                .ToListAsync();
+            var todos = await ApplyPaging(
+                    _db.Todos.AsNoTracking().Where(todo => todo.IsComplete).OrderBy(todo => todo.Id),
+                    pageNumber,
+                    pageSize)
+                .ToArrayAsync();
+
+            return todos.Select(ToResponseDto).ToArray();
         }
 
         public async Task<TodoResponseDto?> GetTodoByIdAsync(int id)
         {
-            var todo = await _db.Todos.FindAsync(id);
-            return todo is null ? null : new TodoResponseDto(todo.Id, todo.Name, todo.IsComplete);
+            var todo = await _db.Todos.AsNoTracking().FirstOrDefaultAsync(todo => todo.Id == id);
+            return todo is null ? null : ToResponseDto(todo);
         }
 
         public async Task<TodoResponseDto> CreateTodoAsync(TodoCreateDto inputTodo)
         {
             var todo = new TodoModel
             {
-                Name = inputTodo.Name,
-                IsComplete = inputTodo.IsComplete
+                Name = inputTodo.Name.Trim(),
+                IsComplete = inputTodo.IsComplete,
+                Secret = NormalizeSecret(inputTodo.Secret)
             };
             _db.Todos.Add(todo);
             await _db.SaveChangesAsync();
 
-            return new TodoResponseDto(todo.Id, todo.Name, todo.IsComplete);
+            return ToResponseDto(todo);
 
         }
 
@@ -64,8 +69,9 @@ namespace ToDoApi.Services
             if (todo is null)
                 return false;
 
-            todo.Name = inputTodo.Name;
+            todo.Name = inputTodo.Name.Trim();
             todo.IsComplete = inputTodo.IsComplete;
+            todo.Secret = NormalizeSecret(inputTodo.Secret);
 
             await _db.SaveChangesAsync();
             return true;
@@ -77,8 +83,14 @@ namespace ToDoApi.Services
             if (todo is null)
                 return false;
 
+            if (inputTodo.Name is not null)
+                todo.Name = inputTodo.Name.Trim();
+
             if (inputTodo.IsComplete is not null)
                 todo.IsComplete = inputTodo.IsComplete.Value;
+
+            if (inputTodo.Name is not null)
+                todo.Name = inputTodo.Name.Trim();
 
             await _db.SaveChangesAsync();
             return true;
@@ -95,9 +107,19 @@ namespace ToDoApi.Services
             return true;
         }
 
+        private static IQueryable<TodoModel> ApplyPaging(IQueryable<TodoModel> query, int pageNumber, int pageSize)
+        {
+            return query.Skip((pageNumber - 1) * pageSize).Take(pageSize);
+        }
+
+        private static string? NormalizeSecret(string? secret)
+        {
+            return string.IsNullOrWhiteSpace(secret) ? null : secret.Trim();
+        }
+
         private static TodoResponseDto ToResponseDto(TodoModel todo)
         {
-            return new TodoResponseDto(todo.Id, todo.Name, todo.IsComplete);
+            return new TodoResponseDto(todo.Id, todo.Name, todo.IsComplete, !string.IsNullOrWhiteSpace(todo.Secret));
         }
     }
 }

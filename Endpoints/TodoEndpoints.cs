@@ -5,18 +5,25 @@ namespace ToDoApi.Endpoints
 {
     public static class ToDoEndpoints
     {
+        private const int DefaultPageNumber = 1;
+        private const int DefaultPageSize = 50;
+        private const int MaxPageSize = 100;
+
         public static RouteGroupBuilder MapTodoEndpoints(this IEndpointRouteBuilder app)
         {
             var group = app.MapGroup("/todoitems")
-                .WithTags("Todos");
+                .WithTags("Todos")
+                .AddEndpointFilter<ValidationFilter>();
 
             group.MapGet("/", GetAllTodos)
                 .WithName("GetAllTodos")
-                .Produces<IEnumerable<TodoResponseDto>>(StatusCodes.Status200OK);
+                .Produces<IEnumerable<TodoResponseDto>>(StatusCodes.Status200OK)
+                .ProducesValidationProblem();
 
             group.MapGet("/complete", GetCompleteTodos)
                 .WithName("GetCompleteTodos")
-                .Produces<IEnumerable<TodoResponseDto>>(StatusCodes.Status200OK);
+                .Produces<IEnumerable<TodoResponseDto>>(StatusCodes.Status200OK)
+                .ProducesValidationProblem();
 
             group.MapGet("/{id:int}", GetTodo)
                 .WithName("GetTodo")
@@ -48,15 +55,23 @@ namespace ToDoApi.Endpoints
             return group;
         }
 
-        private static async Task<IResult> GetAllTodos(ITodoService todoService)
+        private static async Task<IResult> GetAllTodos(int? pageNumber, int? pageSize, ITodoService todoService)
         {
-            var todos = await todoService.GetAllTodosAsync();
+            var paging = CreatePaging(pageNumber, pageSize);
+            if (paging.ValidationProblem is not null)
+                return paging.ValidationProblem;
+
+            var todos = await todoService.GetAllTodosAsync(paging.PageNumber, paging.PageSize);
             return TypedResults.Ok(todos);
         }
 
-        private static async Task<IResult> GetCompleteTodos(ITodoService todoService)
+        private static async Task<IResult> GetCompleteTodos(int? pageNumber, int? pageSize, ITodoService todoService)
         {
-            var todos = await todoService.GetCompleteTodosAsync();
+            var paging = CreatePaging(pageNumber, pageSize);
+            if (paging.ValidationProblem is not null)
+                return paging.ValidationProblem;
+
+            var todos = await todoService.GetCompleteTodosAsync(paging.PageNumber, paging.PageSize);
             return TypedResults.Ok(todos);
         }
 
@@ -70,9 +85,6 @@ namespace ToDoApi.Endpoints
 
         private static async Task<IResult> CreateTodo(TodoCreateDto todo, ITodoService todoService)
         {
-            if (!TryValidateName(todo.Name, out var validationProblem))
-                return validationProblem;
-
             var createdTodo = await todoService.CreateTodoAsync(todo);
             return TypedResults.Created($"/todoitems/{createdTodo.Id}", createdTodo);
         }
@@ -82,9 +94,6 @@ namespace ToDoApi.Endpoints
             TodoUpdateDto inputTodo,
             ITodoService todoService)
         {
-            if (!TryValidateName(inputTodo.Name, out var validationProblem))
-                return validationProblem;
-
             var result = await todoService.UpdateTodoAsync(id, inputTodo);
             return result ? TypedResults.NoContent() : TypedResults.NotFound();
         }
@@ -94,9 +103,6 @@ namespace ToDoApi.Endpoints
             TodoPatchDto inputTodo,
             ITodoService todoService)
         {
-            if (inputTodo.Name is not null && !TryValidateName(inputTodo.Name, out var validationProblem))
-                return validationProblem;
-
             var result = await todoService.PatchTodoAsync(id, inputTodo);
             return result ? TypedResults.NoContent() : TypedResults.NotFound();
         }
@@ -107,19 +113,23 @@ namespace ToDoApi.Endpoints
             return result ? TypedResults.NoContent() : TypedResults.NotFound();
         }
 
-        private static bool TryValidateName(string? name, out IResult validationProblem)
+        private static PagingResult CreatePaging(int? pageNumber, int? pageSize)
         {
-            if (!string.IsNullOrWhiteSpace(name))
-            {
-                validationProblem = TypedResults.Empty;
-                return true;
-            }
+            var resolvedPageNumber = pageNumber ?? DefaultPageNumber;
+            var resolvedPageSize = pageSize ?? DefaultPageSize;
+            var errors = new Dictionary<string, string[]>();
 
-            validationProblem = TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                [nameof(TodoCreateDto.Name)] = ["Name is required."]
-            });
-            return false;
+            if (resolvedPageNumber < 1)
+                errors[nameof(pageNumber)] = ["Page number must be greater than zero."];
+
+            if (resolvedPageSize < 1 || resolvedPageSize > MaxPageSize)
+                errors[nameof(pageSize)] = [$"Page size must be between 1 and {MaxPageSize}."];
+
+            return errors.Count > 0
+                ? new PagingResult(resolvedPageNumber, resolvedPageSize, TypedResults.ValidationProblem(errors))
+                : new PagingResult(resolvedPageNumber, resolvedPageSize, null);
         }
+
+        private sealed record PagingResult(int PageNumber, int PageSize, IResult? ValidationProblem);
     }
 }

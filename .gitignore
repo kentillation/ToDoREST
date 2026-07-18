@@ -1,0 +1,19 @@
+
+bin/
+obj/
+
+# User-specific project files
+*.user
+*.rsuser
+*.suo
+.vs/
+
+# Test results and coverage
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+
+# OS/editor noise
+.DS_Store
+Thumbs.db

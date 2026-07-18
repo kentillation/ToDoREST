@@ -2,7 +2,8 @@
 {
     public sealed record TodoResponseDto(
         int Id,
-        string? Name,
-        bool IsComplete
+        string Name,
+        bool IsComplete,
+        bool HasSecret
     );
 }
